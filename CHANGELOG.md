@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [unreleased]
 
-## v0.1.0
+## [v0.1.0](https://github.com/TimG1964/ODSDecrypt.jl/tree/v0.1.0) - 2026-12-12
 
 This is the first experimental version of the package and was largely written by Claude.
 
