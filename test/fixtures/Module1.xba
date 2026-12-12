@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
+<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Module1" script:language="StarBasic">
+REM ODSDecrypt.jl fixture generator and oracle, run headless by make_fixtures.sh.
+REM Reads UTF-8 jobs (tab-separated) from the file named by ODSD_JOBS and writes
+REM results to ODSD_OUT. Job lines:
+REM   make	&lt;odf version number&gt;	&lt;output path&gt;	&lt;password&gt;
+REM   read	&lt;input path&gt;	&lt;password&gt;
+REM   version
+REM UNO text streams are used so that passwords may contain any Unicode.
+
+Function OpenText(path As String, forWrite As Boolean) As Object
+    Dim sfa As Object
+    sfa = createUnoService(&quot;com.sun.star.ucb.SimpleFileAccess&quot;)
+    Dim url As String
+    url = ConvertToURL(path)
+    Dim s As Object
+    If forWrite Then
+        If sfa.exists(url) Then sfa.kill(url)
+        s = createUnoService(&quot;com.sun.star.io.TextOutputStream&quot;)
+        s.setOutputStream(sfa.openFileWrite(url))
+    Else
+        s = createUnoService(&quot;com.sun.star.io.TextInputStream&quot;)
+        s.setInputStream(sfa.openFileRead(url))
+    End If
+    s.setEncoding(&quot;UTF-8&quot;)
+    OpenText = s
+End Function
+
+Function OdfVersionNode() As Object
+    Dim cp As Object
+    cp = createUnoService(&quot;com.sun.star.configuration.ConfigurationProvider&quot;)
+    Dim a(0) As New com.sun.star.beans.PropertyValue
+    a(0).Name = &quot;nodepath&quot;
+    a(0).Value = &quot;/org.openoffice.Office.Common/Save/ODF&quot;
+    OdfVersionNode = cp.createInstanceWithArguments(&quot;com.sun.star.configuration.ConfigurationUpdateAccess&quot;, a())
+End Function
+
+Sub MakeFixture(ver As Integer, outPath As String, pw As String)
+    Dim node As Object
+    node = OdfVersionNode()
+    node.DefaultVersion = ver
+    node.commitChanges()
+
+    Dim h(0) As New com.sun.star.beans.PropertyValue
+    h(0).Name = &quot;Hidden&quot; : h(0).Value = True
+    Dim doc As Object
+    doc = StarDesktop.loadComponentFromURL(&quot;private:factory/scalc&quot;, &quot;_blank&quot;, 0, h())
+    Dim s1 As Object, s2 As Object
+    s1 = doc.Sheets.getByIndex(0)
+    s1.Name = &quot;Sheet1&quot;
+    s1.getCellByPosition(0, 0).Value = 1
+    s1.getCellByPosition(1, 0).Value = 0.546832775750823
+    s1.getCellByPosition(2, 0).String = &quot;kjghfjvila&quot;
+    s1.getCellByPosition(0, 1).Value = 2
+    s1.getCellByPosition(1, 1).Value = 0.381845788463574
+    s1.getCellByPosition(2, 1).String = &quot;ghfjkqwefg&quot;
+    s1.getCellByPosition(0, 2).Value = 3
+    s1.getCellByPosition(0, 3).Value = 4
+    s1.getCellByPosition(0, 4).Formula = &quot;=SUM(A1:A4)&quot;
+    doc.Sheets.insertNewByName(&quot;Sheet2&quot;, 1)
+    s2 = doc.Sheets.getByName(&quot;Sheet2&quot;)
+    s2.getCellByPosition(2, 2).String = &quot;fhlAWETYUUI&quot;
+    s2.getCellByPosition(1, 2).Value = 0.541686223027816
+    s2.getCellByPosition(2, 3).String = &quot;HFJuwe&quot;
+
+    Dim p(1) As New com.sun.star.beans.PropertyValue
+    p(0).Name = &quot;FilterName&quot; : p(0).Value = &quot;calc8&quot;
+    p(1).Name = &quot;Password&quot; : p(1).Value = pw
+    doc.storeToURL(ConvertToURL(outPath), p())
+    doc.close(True)
+End Sub
+
+Function ReadFile(inPath As String, pw As String) As String
+    Dim p(1) As New com.sun.star.beans.PropertyValue
+    p(0).Name = &quot;Hidden&quot; : p(0).Value = True
+    p(1).Name = &quot;Password&quot; : p(1).Value = pw
+    Dim doc As Object
+    On Error GoTo Failed
+    doc = StarDesktop.loadComponentFromURL(ConvertToURL(inPath), &quot;_blank&quot;, 0, p())
+    If IsNull(doc) Then GoTo Failed
+    Dim r As String, i As Integer, row As Integer, col As Integer
+    r = &quot;OK&quot;
+    For i = 0 To doc.Sheets.Count - 1
+        Dim sh As Object
+        sh = doc.Sheets.getByIndex(i)
+        For row = 0 To 4
+            For col = 0 To 3
+                Dim c As Object
+                c = sh.getCellByPosition(col, row)
+                If c.Type &lt;&gt; com.sun.star.table.CellContentType.EMPTY Then
+                    r = r &amp; Chr(9) &amp; sh.Name &amp; &quot;!&quot; &amp; c.AbsoluteName &amp; &quot;=&quot; &amp; c.String
+                End If
+            Next col
+        Next row
+    Next i
+    doc.close(True)
+    ReadFile = r
+    Exit Function
+Failed:
+    ReadFile = &quot;FAIL&quot;
+End Function
+
+Sub DebugLog(msg As String)
+    Dim n As Integer
+    n = FreeFile
+    Open Environ(&quot;ODSD_OUT&quot;) &amp; &quot;.log&quot; For Append As #n
+    Print #n, msg
+    Close #n
+End Sub
+
+Sub Main
+    On Error GoTo Oops
+    Dim inp As Object, outp As Object
+    DebugLog(&quot;start&quot;)
+    inp = OpenText(Environ(&quot;ODSD_JOBS&quot;), False)
+    outp = OpenText(Environ(&quot;ODSD_OUT&quot;), True)
+    Do While Not inp.isEOF()
+        Dim ln As String
+        ln = inp.readLine()
+        If Len(ln) &gt; 0 Then
+            Dim f
+            f = Split(ln, Chr(9))
+            DebugLog(&quot;job &quot; &amp; f(0))
+            If f(0) = &quot;make&quot; Then
+                MakeFixture(CInt(f(1)), f(2), f(3))
+                outp.writeString(&quot;made&quot; &amp; Chr(9) &amp; f(2) &amp; Chr(10))
+            ElseIf f(0) = &quot;read&quot; Then
+                outp.writeString(f(1) &amp; Chr(9) &amp; ReadFile(f(1), f(2)) &amp; Chr(10))
+            ElseIf f(0) = &quot;version&quot; Then
+                outp.writeString(&quot;DefaultVersion&quot; &amp; Chr(9) &amp; OdfVersionNode().DefaultVersion &amp; Chr(10))
+            End If
+        End If
+    Loop
+    outp.closeOutput()
+    DebugLog(&quot;done&quot;)
+    StarDesktop.terminate()
+    Exit Sub
+Oops:
+    DebugLog(&quot;ERROR &quot; &amp; Err &amp; &quot; line &quot; &amp; Erl &amp; &quot;: &quot; &amp; Error())
+    StarDesktop.terminate()
+End Sub
+</script:module>
