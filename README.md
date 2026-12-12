@@ -11,8 +11,7 @@
 [license-img]: https://img.shields.io/badge/license-MIT-0284C7?style=flat-square&logo=readme&logoColor=white&labelColor=475569
 
 An experimental package to read and write password-encrypted OpenDocument
-spreadsheets (`.ods`) as LibreOffice does. It is a companion to
-[XLSXDecrypt.jl](https://github.com/TimG1964/XLSXDecrypt.jl) and has the same API.
+spreadsheets (`.ods`) as LibreOffice does.
 
 It was written largely by Claude. It reads and writes files that LibreOffice
 26.8 opens, but it has not been extensively tested.
@@ -117,6 +116,16 @@ The test files in `test/data` were written by LibreOffice 26.8. The scripts in
 `test/fixtures` regenerate them, and also check that LibreOffice opens files
 written by `encrypt_ods`. Those scripts need a local LibreOffice installation and
 are not run by the test suite.
+
+## See Also
+
+* [OpenDocumentSpreadsheets.jl](https://github.com/TimG1964/OpenDocumentSpreadsheets.jl):
+  read, write and edit OpenDocument spreadsheets.
+
+* [XLSX.jl](https://github.com/JuliaData/XLSX.jl): read, write and edit Excel `.xlsx` files.
+
+* [XLSXDecrypt.jl](https://github.com/TimG1964/XLSXDecrypt.jl): the same API as
+  this package, for password-encrypted Excel `.xlsx` files.
 
 ## Source Code
 
