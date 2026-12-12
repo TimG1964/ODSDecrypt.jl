@@ -1,5 +1,14 @@
-
 # ODSDecrypt.jl
+
+[![CI][ci-img]][ci-url]
+[![codecov][codecov-img]][codecov-url]
+[![License][license-img]](LICENSE)
+
+[ci-img]: https://img.shields.io/github/actions/workflow/status/TimG1964/ODSDecrypt.jl/ci.yml?branch=main&event=push&style=flat-square&logo=githubactions&logoColor=white&labelColor=475569&label=CI
+[ci-url]: https://github.com/TimG1964/ODSDecrypt.jl/actions/workflows/ci.yml?query=branch%3Amain
+[codecov-img]: https://img.shields.io/codecov/c/github/TimG1964/ODSDecrypt.jl/main?style=flat-square&logo=codecov&logoColor=white&labelColor=475569&label=codecov
+[codecov-url]: https://codecov.io/gh/TimG1964/ODSDecrypt.jl
+[license-img]: https://img.shields.io/badge/license-MIT-0284C7?style=flat-square&logo=readme&logoColor=white&labelColor=475569
 
 An experimental package to read and write password-encrypted OpenDocument
 spreadsheets (`.ods`) as LibreOffice does. It is a companion to

@@ -2,7 +2,7 @@ name = "ODSDecrypt"
 uuid = "4e819d31-d3ad-43d8-98b4-900494e68dee"
 license = "MIT"
 version = "0.1.0"
-authors = ["Tim Gebbels <timgbbels@gmail.com>"]
+authors = ["Tim Gebbels <timgebbels@gmail.com>"]
 description = "Access password protected .ods files"
 
 [deps]
